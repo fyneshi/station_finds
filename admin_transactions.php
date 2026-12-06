@@ -125,6 +125,8 @@ function order_info(array $o, array $methods) {
             'declined' => $i['return_status'] === 'declined' ? $i['return_response'] : '',
             'photos' => sf_return_photos($i['return_photos']),
             'returned' => $i['return_status'] === 'accepted' ? $i['return_reason'] : '',
+            // Dispute photos (product refund requests with photo evidence)
+            'dispute_photos' => sf_dispute_photos($i['dispute_photos']),
         ], $o['items']),
     ];
 }
@@ -305,6 +307,12 @@ function order_info(array $o, array $methods) {
           if (i.photos.length) {
             const photos = el('div', 'dispute-photos');
             i.photos.forEach(p => { const a = el('a'); a.href = p; a.target = '_blank'; a.rel = 'noopener'; const img = el('img'); img.src = p; img.alt = 'Photo from the renter'; a.append(img); photos.append(a); });
+            box.appendChild(photos);
+          }
+          // Dispute photos (for product refund requests)
+          if (i.dispute_photos && i.dispute_photos.length) {
+            const photos = el('div', 'dispute-photos');
+            i.dispute_photos.forEach(p => { const a = el('a'); a.href = p; a.target = '_blank'; a.rel = 'noopener'; const img = el('img'); img.src = p; img.alt = 'Photo evidence from the buyer'; a.append(img); photos.append(a); });
             box.appendChild(photos);
           }
           const form = document.createElement('form');

@@ -594,6 +594,7 @@ $addColumns = [
     ['order_items', 'return_reason',       "VARCHAR(60) NOT NULL DEFAULT ''"],
     ['order_items', 'return_details',      "VARCHAR(1000) NOT NULL DEFAULT ''"],
     ['order_items', 'return_photos',       "TEXT NULL"],
+    ['order_items', 'dispute_photos',    "TEXT NULL"],
     ['order_items', 'return_response',     "VARCHAR(255) NOT NULL DEFAULT ''"],
     ['order_items', 'return_requested_at', "TIMESTAMP NULL DEFAULT NULL"],
     // ID verification for renting (Account › Edit Profile, checked in admin_users.php).

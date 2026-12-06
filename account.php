@@ -282,7 +282,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
 
     } elseif ($action === 'open_dispute') {
-        $error = sf_open_dispute($conn, $userId, (int) ($_POST['item'] ?? 0), (string) ($_POST['reason'] ?? ''), (string) ($_POST['details'] ?? ''));
+        // Handle photo uploads for dispute
+        $disputePhotos = [];
+        $photos = sf_uploaded_files('photos');
+        foreach ($photos as $file) {
+            [$ext, $err] = sf_check_listing_photo($file);
+            if ($err) {
+                back_to('buyer', 'err', $err);
+                return;
+            }
+            $path = sf_save_listing_photo($file, $ext);
+            if ($path) {
+                $disputePhotos[] = ['path' => $path];
+            }
+        }
+        if (count($disputePhotos) > SF_DISPUTE_PHOTOS) {
+            back_to('buyer', 'err', 'You can add up to ' . SF_DISPUTE_PHOTOS . ' photos.');
+            return;
+        }
+        $error = sf_open_dispute($conn, $userId, (int) ($_POST['item'] ?? 0), (string) ($_POST['reason'] ?? ''), (string) ($_POST['details'] ?? ''), $disputePhotos);
         back_to('buyer', $error ? 'err' : 'ok', $error ?: 'Your report was sent. An admin will review it and get back to you through your notifications.');
 
     } elseif ($action === 'rate_order' || ($seller && $action === 'rate_buyer')) {
@@ -532,6 +550,11 @@ $pageTitles = ['buyer' => 'Buyer Dashboard', 'seller' => 'Seller Dashboard', 'pa
                 <div class="row-meta dispute-note">The owner declined your return / refund request: <?php echo $e($r['return_response']); ?> An admin is reviewing it.</div>
                 <?php elseif ($r['dispute_status'] === 'open'): ?>
                 <div class="row-meta dispute-note">Problem reported: <?php echo $e($r['dispute_reason']); ?>. An admin is reviewing it.</div>
+                <?php if ($photos = sf_dispute_photos($r['dispute_photos'])): ?>
+                <div class="dispute-photos">
+                    <?php foreach ($photos as $p): ?><a href="<?php echo $e($p); ?>" target="_blank" rel="noopener"><img src="<?php echo $e($p); ?>" alt="Photo evidence" loading="lazy" /></a><?php endforeach; ?>
+                </div>
+                <?php endif; ?>
                 <?php elseif ($r['dispute_status'] === 'resolved'): ?>
                 <div class="row-meta dispute-note"><?php echo $r['dispute_outcome'] === 'refund' ? 'Refunded' : 'Dispute closed'; ?>: <?php echo $e($r['dispute_note']); ?></div>
                 <?php elseif (strpos($r['item_key'], 'listing-') === 0): ?>
@@ -637,6 +660,25 @@ $pageTitles = ['buyer' => 'Buyer Dashboard', 'seller' => 'Seller Dashboard', 'pa
                     </details>
                   </div>
                 </div>
+                <?php elseif ($s['return_status'] === 'accepted'): ?>
+                <div class="row-meta dispute-note">You accepted a return / refund request (<?php echo $e($s['return_reason']); ?>).</div>
+                <?php elseif ($s['return_status'] === 'declined'): ?>
+                <div class="row-meta dispute-note">You declined a return / refund request: <?php echo $e($s['return_response']); ?></div>
+                <?php endif; ?>
+                <?php if ($s['dispute_status'] === 'open'): ?>
+                <div class="return-box">
+                  <p class="return-box-title">Buyer reported a problem: <?php echo $e($s['dispute_reason']); ?></p>
+                  <p class="return-box-text"><?php echo nl2br($e($s['dispute_details'])); ?></p>
+                  <?php if ($photos = sf_dispute_photos($s['dispute_photos'])): ?>
+                  <div class="dispute-photos">
+                    <?php foreach ($photos as $p): ?><a href="<?php echo $e($p); ?>" target="_blank" rel="noopener"><img src="<?php echo $e($p); ?>" alt="Photo evidence from the buyer" loading="lazy" /></a><?php endforeach; ?>
+                  </div>
+                  <?php endif; ?>
+                  <p class="dispute-note">An admin is reviewing this. You can't update this item until then.</p>
+                </div>
+                <?php elseif ($s['dispute_status'] === 'resolved'): ?>
+                <div class="row-meta dispute-note"><?php echo $s['dispute_outcome'] === 'refund' ? 'Refunded to buyer' : 'Dispute closed, sale released to you'; ?>: <?php echo $e($s['dispute_note']); ?></div>
+                <?php endif; ?>
                 <?php elseif ($s['return_status'] === 'accepted'): ?>
                 <div class="row-meta dispute-note">You accepted a return / refund request (<?php echo $e($s['return_reason']); ?>).</div>
                 <?php elseif ($s['return_status'] === 'declined'): ?>
@@ -1150,12 +1192,12 @@ $pageTitles = ['buyer' => 'Buyer Dashboard', 'seller' => 'Seller Dashboard', 'pa
 
   <!-- Report a problem with something bought (reviewed in admin_transactions.php) -->
   <dialog class="rate-modal" id="disputeModal" aria-labelledby="disputeTitle">
-    <form method="post" id="disputeForm" novalidate>
+    <form method="post" id="disputeForm" enctype="multipart/form-data" novalidate>
       <input type="hidden" name="csrf_token" value="<?php echo $e($csrf); ?>" />
       <input type="hidden" name="action" value="open_dispute" />
       <input type="hidden" name="item" id="disputeItem" />
       <h2 id="disputeTitle">Report a problem</h2>
-      <p class="field-hint">An admin will look into it and contact you and the seller. The seller can't update this item until it's settled.</p>
+      <p class="field-hint">An admin will look into it and contact you and the seller. The seller can't update this item until it's settled. Add photos as evidence (up to <?php echo SF_DISPUTE_PHOTOS; ?>).</p>
       <label class="form-label" for="disputeReason">What went wrong?</label>
       <select id="disputeReason" name="reason" class="text-input">
         <option value="">Choose a reason…</option>
@@ -1164,6 +1206,13 @@ $pageTitles = ['buyer' => 'Buyer Dashboard', 'seller' => 'Seller Dashboard', 'pa
       <label class="form-label" for="disputeDetails">Details</label>
       <textarea id="disputeDetails" name="details" class="text-input" maxlength="1000" placeholder="What happened? Dates, meetup place, messages with the seller…"></textarea>
       <p class="field-error" id="disputeError"></p>
+      <div class="photo-upload">
+        <label class="file-label">
+          <input type="file" id="disputePhotos" name="photos[]" class="file-input" accept="image/jpeg,image/png,image/webp" multiple />
+          <span>Add photos <span class="optional">(up to <?php echo SF_DISPUTE_PHOTOS; ?>)</span></span>
+        </label>
+        <div id="disputePhotoPreview" class="photo-preview"></div>
+      </div>
       <div class="wizard-actions">
         <button type="button" class="btn-outline" onclick="document.getElementById('disputeModal').close()">Cancel</button>
         <button type="submit" class="btn-primary">Send report</button>
@@ -1259,12 +1308,37 @@ $pageTitles = ['buyer' => 'Buyer Dashboard', 'seller' => 'Seller Dashboard', 'pa
       document.getElementById('disputeItem').value = item;
       document.getElementById('disputeTitle').textContent = 'Report a problem: ' + title;
       document.getElementById('disputeError').textContent = '';
+      document.getElementById('disputePhotoPreview').innerHTML = '';
       document.getElementById('disputeModal').showModal();
     }
     document.getElementById('disputeForm').addEventListener('submit', e => {
+      const photos = document.getElementById('disputePhotos').files;
       const error = !document.getElementById('disputeReason').value ? 'Please choose what went wrong.'
-        : document.getElementById('disputeDetails').value.trim().length < 10 ? 'Please describe the problem (at least 10 characters).' : '';
+        : document.getElementById('disputeDetails').value.trim().length < 10 ? 'Please describe the problem (at least 10 characters).'
+        : photos.length > <?php echo SF_DISPUTE_PHOTOS; ?> ? 'You can add up to <?php echo SF_DISPUTE_PHOTOS; ?> photos.'
+        : [...photos].some(f => f.size > 5 * 1024 * 1024) ? 'Each photo can be up to 5 MB.' : '';
       if (error) { e.preventDefault(); document.getElementById('disputeError').textContent = error; }
+    });
+    // Photo preview for disputes
+    document.getElementById('disputePhotos').addEventListener('change', function () {
+      const preview = document.getElementById('disputePhotoPreview');
+      preview.innerHTML = '';
+      const files = this.files;
+      if (files.length > <?php echo SF_DISPUTE_PHOTOS; ?>) {
+        this.value = '';
+        return;
+      }
+      [...files].forEach(file => {
+        if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) return;
+        if (file.size > 5 * 1024 * 1024) return;
+        const img = document.createElement('img');
+        img.src = URL.createObjectURL(file);
+        img.alt = file.name;
+        img.style.maxWidth = '80px';
+        img.style.maxHeight = '80px';
+        img.style.margin = '4px';
+        preview.appendChild(img);
+      });
     });
     document.getElementById('disputeModal').addEventListener('click', e => { if (e.target.id === 'disputeModal') e.target.close(); });
 

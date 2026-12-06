@@ -462,9 +462,9 @@ function sf_flag_listing($conn, array $listing, $note) {
 
 // ── Disputes (account.php → admin_transactions.php) ─────────────
 const SF_DISPUTE_REASONS = ['Item not received', 'Item not as described', 'Damaged or broken', 'Seller didn\'t show up', 'Service not delivered', 'Other'];
+const SF_DISPUTE_PHOTOS = 3;   // photos a buyer can add to a dispute report
 
-// The buyer reports a problem with one item of their order. Returns null or an error message.
-function sf_open_dispute($conn, $buyerId, $orderItemId, $reason, $details) {
+function sf_open_dispute($conn, $buyerId, $orderItemId, $reason, $details, $disputePhotos = []) {
     if (!in_array($reason, SF_DISPUTE_REASONS, true)) return 'Please choose what went wrong.';
     $details = trim(str_replace("\r\n", "\n", (string) $details));
     if (mb_strlen($details) < 10) return 'Please describe the problem so an admin can help (at least 10 characters).';
@@ -484,8 +484,9 @@ function sf_open_dispute($conn, $buyerId, $orderItemId, $reason, $details) {
     if ($item['fulfillment'] === 'refunded') return 'This item was already refunded.';
     if ($item['fulfillment'] === 'cancelled') return 'This item was cancelled.';
 
-    $stmt = $conn->prepare("UPDATE order_items SET dispute_status = 'open', dispute_reason = ?, dispute_details = ?, disputed_at = NOW() WHERE id = ?");
-    $stmt->bind_param("ssi", $reason, $details, $item['id']);
+    $photosJson = json_encode(array_map(fn($p) => $p['path'], $disputePhotos));
+    $stmt = $conn->prepare("UPDATE order_items SET dispute_status = 'open', dispute_reason = ?, dispute_details = ?, dispute_photos = ?, disputed_at = NOW() WHERE id = ?");
+    $stmt->bind_param("sssi", $reason, $details, $photosJson, $item['id']);
     $stmt->execute();
     $stmt->close();
     if ($item['seller_id']) {
@@ -634,6 +635,12 @@ function sf_answer_return($conn, $ownerId, $orderItemId, $accept, $note) {
 
 // Photos added to a return request (a list of paths under uploads/listings)
 function sf_return_photos($json) {
+    $list = json_decode((string) $json, true);
+    return is_array($list) ? array_values(array_filter($list, 'is_string')) : [];
+}
+
+// Helper for dispute photos (same structure as return photos)
+function sf_dispute_photos($json) {
     $list = json_decode((string) $json, true);
     return is_array($list) ? array_values(array_filter($list, 'is_string')) : [];
 }

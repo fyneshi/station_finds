@@ -378,7 +378,7 @@ function sf_cancel_order_item($conn, $buyerId, $orderItemId, $reason) {
 // Everything this user has bought, newest first, grouped by listing type
 function sf_buyer_items($conn, $userId) {
     $stmt = $conn->prepare("SELECT oi.id, oi.item_key, oi.item_type, oi.title, oi.seller, oi.units, oi.quantity, oi.line_total,
-                                   oi.fulfillment, oi.dispute_status, oi.dispute_outcome, oi.dispute_reason, oi.dispute_note, oi.cancel_reason,
+                                   oi.fulfillment, oi.dispute_status, oi.dispute_outcome, oi.dispute_reason, oi.dispute_note, oi.dispute_photos, oi.cancel_reason,
                                    oi.return_status, oi.return_reason, oi.return_response,
                                    o.order_no, UNIX_TIMESTAMP(o.created_at) AS ts
                             FROM order_items oi JOIN orders o ON o.id = oi.order_id

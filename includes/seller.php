@@ -258,7 +258,7 @@ function sf_listing_photos(array $listing) {
 // Every item sold from this seller's listings, newest first
 function sf_seller_sales($conn, $sellerId) {
     $stmt = $conn->prepare("SELECT oi.id, oi.item_key, oi.item_type, oi.title, oi.units, oi.quantity, oi.line_total,
-                                   oi.fulfillment, oi.dispute_status, oi.dispute_outcome, oi.dispute_reason,
+                                   oi.fulfillment, oi.dispute_status, oi.dispute_outcome, oi.dispute_reason, oi.dispute_note, oi.dispute_photos,
                                    oi.return_status, oi.return_reason, oi.return_details, oi.return_photos, oi.return_response,
                                    o.order_no, o.user_id AS buyer_id, o.full_name AS buyer_name,
                                    UNIX_TIMESTAMP(o.created_at) AS ts
@@ -470,7 +470,7 @@ function sf_open_dispute($conn, $buyerId, $orderItemId, $reason, $details, $disp
     if (mb_strlen($details) < 10) return 'Please describe the problem so an admin can help (at least 10 characters).';
     if (mb_strlen($details) > 1000) return 'Please keep the details under 1,000 characters.';
 
-    $stmt = $conn->prepare("SELECT oi.id, oi.title, oi.fulfillment, oi.dispute_status, oi.return_status, o.order_no, l.seller_id
+    $stmt = $conn->prepare("SELECT oi.id, oi.title, oi.fulfillment, oi.dispute_status, oi.return_status, oi.dispute_note, oi.order_no, l.seller_id
                             FROM order_items oi JOIN orders o ON o.id = oi.order_id
                             LEFT JOIN listings l ON oi.item_key = CONCAT('listing-', l.id)
                             WHERE oi.id = ? AND o.user_id = ?");

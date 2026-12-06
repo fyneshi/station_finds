@@ -564,7 +564,7 @@ $pageTitles = ['buyer' => 'Buyer Dashboard', 'seller' => 'Seller Dashboard', 'pa
                 <?php if ($type === 'rentals' && in_array($r['fulfillment'], ['active', 'returned'], true)): ?>
                 <button type="button" class="link-btn problem-btn" onclick='openReturn(<?php echo (int) $r['id']; ?>, <?php echo json_encode($r['title'], JSON_HEX_APOS | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_QUOT); ?>)'>Request return / refund</button>
                 <?php else: ?>
-                <button type="button" class="link-btn problem-btn" onclick='openDispute(<?php echo (int) $r['id']; ?>, <?php echo json_encode($r['title'], JSON_HEX_APOS | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_QUOT); ?>)'>Report a problem</button>
+                <button type="button" class="link-btn problem-btn" onclick='openDispute(<?php echo (int) $r['id']; ?>, <?php echo json_encode($r['title'], JSON_HEX_APOS | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_QUOT); ?>, <?php echo json_encode($r['fulfillment'] === 'delivered' || $r['fulfillment'] === 'completed'); ?>)'><?php echo ($r['fulfillment'] === 'delivered' || $r['fulfillment'] === 'completed') ? 'Request refund' : 'Report a problem'; ?></button>
                 <?php endif; ?>
                 <?php endif; ?>
               </div>
@@ -1298,12 +1298,23 @@ $pageTitles = ['buyer' => 'Buyer Dashboard', 'seller' => 'Seller Dashboard', 'pa
     document.getElementById('cancelModal').addEventListener('click', e => { if (e.target.id === 'cancelModal') e.target.close(); });
 
     // Disputes: report a problem with one bought item
-    function openDispute(item, title) {
+    function openDispute(item, title, isRefund) {
       document.getElementById('disputeForm').reset();
       document.getElementById('disputeItem').value = item;
-      document.getElementById('disputeTitle').textContent = 'Report a problem: ' + title;
+      const prefix = isRefund ? 'Request a refund: ' : 'Report a problem: ';
+      document.getElementById('disputeTitle').textContent = prefix + title;
+      const hint = document.querySelector('#disputeForm .field-hint');
+      if (hint) {
+        hint.textContent = isRefund
+          ? 'An admin reviews the request and decides whether you get a refund. Add photos of the damage or problem as evidence (up to <?php echo SF_DISPUTE_PHOTOS; ?>).'
+          : 'An admin will look into it and contact you and the seller. The seller can\'t update this item until it\'s settled. Add photos as evidence (up to <?php echo SF_DISPUTE_PHOTOS; ?>).';
+      }
       document.getElementById('disputeError').textContent = '';
       document.getElementById('disputePhotoPreview').innerHTML = '';
+      const submitBtn = document.querySelector('#disputeForm button[type="submit"]');
+      if (submitBtn) {
+        submitBtn.textContent = isRefund ? 'Send refund request' : 'Send report';
+      }
       document.getElementById('disputeModal').showModal();
     }
     document.getElementById('disputeForm').addEventListener('submit', e => {

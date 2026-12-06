@@ -104,6 +104,18 @@ function sf_listing_reviews($conn, $listingKey) {
     return $rows;
 }
 
+// Deletes a comment (and cascading replies) – returns null on success, or an error message on failure.
+function sf_delete_comment($conn, $listingId, $userId, $commentId) {
+    // Verify it's a comment on this listing, owned by this user
+    $stmt = $conn->prepare("DELETE FROM listing_comments WHERE id = ? AND listing_id = ? AND user_id = ? AND parent_id IS NULL");
+    $stmt->bind_param("iii", $commentId, $listingId, $userId);
+    $stmt->execute();
+    $deleted = $stmt->affected_rows > 0;
+    $stmt->close();
+    if (!$deleted) return "You cannot delete this comment.";
+    return null;
+}
+
 // ── Shared by product_detail.php, rental_detail.php and service_detail.php ──
 
 // Handles a posted question or reply (action=comment). Goes back to the list when it worked;
@@ -148,6 +160,9 @@ function sf_render_comments(array $item, array $comments, $pageLink, $csrf, $err
                       </button>
                       <div class="comment-menu" role="menu" hidden>
                         <button type="button" class="comment-menu-item" role="menuitem" data-action="copy">Copy text</button>
+                        <?php if ((int) $c['user_id'] === $me || $me === $sellerId): ?>
+                        <button type="button" class="comment-menu-item danger" role="menuitem" data-action="delete">Delete comment</button>
+                        <?php endif; ?>
                         <?php if ((int) $c['user_id'] !== $me): ?>
                         <button type="button" class="comment-menu-item danger" role="menuitem" data-report-type="comment" data-report-id="<?php echo (int) $c['id']; ?>" data-report-name="<?php echo $e($c['name']); ?>" data-report-reasons="<?php echo $e($reasons); ?>">Report comment</button>
                         <?php endif; ?>
@@ -177,7 +192,7 @@ function sf_render_comments(array $item, array $comments, $pageLink, $csrf, $err
               $showAll = $draft['parent'] && array_search($draft['parent'], array_map('intval', array_column($comments, 'id'))) >= SF_COMMENTS_SHOWN;
             ?>
             <?php foreach ($comments as $i => $q): $qid = (int) $q['id']; $open = $draft['parent'] === $qid; $extra = $i >= SF_COMMENTS_SHOWN; ?>
-            <div class="comment-item<?php echo $extra ? ' comment-extra' : ''; ?>" id="comment-<?php echo $qid; ?>"<?php echo $extra && !$showAll ? ' hidden' : ''; ?>>
+            <div class="comment-item<?php echo $extra ? ' comment-extra' : ''; ?>" id="comment-<?php echo $qid; ?>" data-comment-id="<?php echo $qid; ?>"<?php echo $extra && !$showAll ? ' hidden' : ''; ?>>
               <?php $person($q); ?>
               <button type="button" class="comment-reply-btn" aria-expanded="<?php echo $open ? 'true' : 'false'; ?>" aria-controls="reply-<?php echo $qid; ?>" onclick="toggleReply(this)">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
@@ -200,7 +215,7 @@ function sf_render_comments(array $item, array $comments, $pageLink, $csrf, $err
               </button>
               <div class="comment-replies" id="replies-<?php echo $qid; ?>" hidden>
                 <?php foreach ($q['replies'] as $r): ?>
-                <div class="comment-reply" id="comment-<?php echo (int) $r['id']; ?>">
+                <div class="comment-reply" id="comment-<?php echo (int) $r['id']; ?>" data-comment-id="<?php echo (int) $r['id']; ?>">
                   <?php $person($r, true); ?>
                   <button type="button" class="comment-reply-btn" aria-controls="reply-<?php echo $qid; ?>" data-mention="<?php echo (int) $r['id']; ?>" data-name="<?php echo $e($r['name']); ?>" onclick="replyTo(this)">
                     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
@@ -298,6 +313,27 @@ function sf_render_comments(array $item, array $comments, $pageLink, $csrf, $err
               const text = item.closest('.comment-item, .comment-reply').querySelector(':scope > .comment-text').innerText;
               try { await navigator.clipboard.writeText(text); if (window.SFCart) SFCart.toast('Comment copied.'); }
               catch (err) { if (window.SFCart) SFCart.toast('Could not copy the comment.', true); }
+            }
+            if (item && item.dataset.action === 'delete') {
+              const commentItem = item.closest('.comment-item, .comment-reply');
+              const commentId = parseInt(commentItem.dataset.commentId || commentItem.id.replace('comment-', ''), 10);
+              const line = commentItem.closest('.comment-item');
+              if (!confirm('Delete this comment? Any replies will also be removed.')) return;
+              try {
+                const res = await fetch('delete_comment.php', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                  body: new URLSearchParams({
+                    csrf_token: document.querySelector('input[name="csrf_token"]').value,
+                    comment_id: commentId
+                  })
+                }).then(r => r.json());
+                if (!res.success) throw new Error(res.message);
+                commentItem.remove();
+                if (window.SFCart) SFCart.toast('Comment deleted.');
+              } catch (err) {
+                if (window.SFCart) SFCart.toast(err.message || 'Could not delete the comment.', true);
+              }
             }
           });
           document.addEventListener('keydown', e => { if (e.key === 'Escape') closeCommentMenus(); });

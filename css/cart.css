@@ -319,3 +319,22 @@ a.step.done:hover { text-decoration: underline; }
 .cart-stock-warn[hidden] { display: none; }
 .summary-card .cart-stock-warn { margin: 0 0 10px; }
 .btn-primary.is-disabled { opacity: .6; pointer-events: none; transform: none; }
+
+
+.promo-available { display: flex; flex-direction: column; gap: 8px; margin: 2px 0 16px; }
+.promo-available-title { margin: 0 0 2px; font-size: 12.5px; font-weight: 700; color: #64748b; }
+.promo-available .promo-chip {
+  display: flex; align-items: center; gap: 12px; width: 100%; margin: 0; padding: 10px 12px;
+  border: 1.5px dashed #e3b04b; border-radius: 12px; background: #fffaf0; color: #18232a;
+  font: inherit; text-align: left; cursor: pointer; transition: background-color .15s, border-color .15s, transform .1s;
+}
+.promo-available .promo-chip:hover { background: #fdf0d2; border-color: #d4a843; }
+.promo-available .promo-chip:active { transform: scale(.985); }
+.promo-chip-code {
+  flex-shrink: 0; padding: 5px 9px; border-radius: 8px; background: #18232a; color: #f3c860;
+  font-size: 12px; font-weight: 800; letter-spacing: .6px;
+}
+.promo-chip-info { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.3; }
+.promo-chip-info b { font-size: 13px; font-weight: 700; }
+.promo-chip-info small { font-size: 11.5px; color: #64748b; }
+.promo-chip-apply { flex-shrink: 0; font-size: 12.5px; font-weight: 800; color: #b8862b; }

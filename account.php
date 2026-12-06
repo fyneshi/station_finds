@@ -679,11 +679,6 @@ $pageTitles = ['buyer' => 'Buyer Dashboard', 'seller' => 'Seller Dashboard', 'pa
                 <?php elseif ($s['dispute_status'] === 'resolved'): ?>
                 <div class="row-meta dispute-note"><?php echo $s['dispute_outcome'] === 'refund' ? 'Refunded to buyer' : 'Dispute closed, sale released to you'; ?>: <?php echo $e($s['dispute_note']); ?></div>
                 <?php endif; ?>
-                <?php elseif ($s['return_status'] === 'accepted'): ?>
-                <div class="row-meta dispute-note">You accepted a return / refund request (<?php echo $e($s['return_reason']); ?>).</div>
-                <?php elseif ($s['return_status'] === 'declined'): ?>
-                <div class="row-meta dispute-note">You declined a return / refund request: <?php echo $e($s['return_response']); ?></div>
-                <?php endif; ?>
               </div>
             </div>
             <div class="listing-side">

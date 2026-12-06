@@ -1019,7 +1019,7 @@ body {
 .report-row { margin-top: 10px; }
 
 /* ── Request Rental modal (rental_detail.php) ──────────────────── */
-.rent-modal { width: min(520px, calc(100% - 32px)); max-height: calc(100vh - 32px); margin: auto; padding: 22px 24px; border: 1px solid #7c8a99; border-radius: 12px; background: var(--bg-body); color: var(--text-dark); box-shadow: 0 20px 50px rgba(24, 35, 42, .3); }
+.rent-modal { width: min(520px, calc(100% - 32px)); max-height: calc(100vh - 32px); margin: auto; padding: 22px 24px; border: 1px solid #7c8a99; border-radius: 12px; background: var(--bg-card, #ffffff); color: var(--text-dark); box-shadow: 0 20px 50px rgba(24, 35, 42, .3); }
 .rent-modal::backdrop { background: rgba(24, 35, 42, .55); }
 .rent-modal-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 6px; margin-bottom: 12px; border-bottom: 2px solid #7c8a99; }
 .rent-modal-head h2 { font-size: 20px; font-weight: 800; }

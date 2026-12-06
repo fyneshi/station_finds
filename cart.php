@@ -19,6 +19,14 @@ require_once __DIR__ . '/includes/layout.php';
 $userId = (int) $_SESSION['user_id'];
 $items  = sf_cart_items($conn, $userId);
 $totals = sf_cart_totals($items, $_SESSION['promo_code'] ?? '');
+$today = date('Y-m-d');
+$availablePromos = $conn->query("
+    SELECT p.* FROM promo_codes p
+    WHERE p.status = 'active'
+      AND (p.expires_on IS NULL OR p.expires_on >= '$today')
+      AND (p.max_uses IS NULL OR p.max_uses > (SELECT COUNT(*) FROM orders o WHERE o.promo_code = p.code))
+    ORDER BY p.created_at DESC, p.id DESC
+")->fetch_all(MYSQLI_ASSOC);
 if ($totals['count'] === 0) unset($_SESSION['promo_code']);
 
 $e = fn($s) => htmlspecialchars($s, ENT_QUOTES, 'UTF-8');
@@ -32,7 +40,7 @@ $e = fn($s) => htmlspecialchars($s, ENT_QUOTES, 'UTF-8');
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/cart.css?v=6" />
+  <link rel="stylesheet" href="css/cart.css?v=7" />
   <link rel="stylesheet" href="css/header.css?v=3" />
   <link rel="stylesheet" href="css/responsive.css?v=3" />
   <link rel="stylesheet" href="css/theme.css?v=3" />
@@ -82,6 +90,21 @@ $e = fn($s) => htmlspecialchars($s, ENT_QUOTES, 'UTF-8');
       <!-- Order summary -->
       <aside class="card card-pad summary-card">
         <?php sf_render_summary($totals, 'cart'); ?>
+        <?php if ($availablePromos): ?>
+<div class="promo-available" id="promoAvailable">
+  <p class="promo-available-title">Available codes</p>
+  <?php foreach ($availablePromos as $p): ?>
+  <button type="button" class="promo-chip" data-code="<?php echo $e($p['code']); ?>" onclick="useCode(this)">
+    <span class="promo-chip-code"><?php echo $e($p['code']); ?></span>
+    <span class="promo-chip-info">
+      <b><?php echo $e(sf_promo_label($p)); ?></b>
+      <small><?php echo $p['min_order'] > 0 ? 'Min. spend ' . $e(sf_peso($p['min_order'])) : 'No minimum'; ?><?php echo $p['expires_on'] ? ' · until ' . date('M j', strtotime($p['expires_on'])) : ''; ?></small>
+    </span>
+    <span class="promo-chip-apply">Apply</span>
+  </button>
+  <?php endforeach; ?>
+</div>
+<?php endif; ?>
         <?php $stockProblem = sf_stock_problems($items); ?>
         <p class="cart-stock-warn" id="checkoutBlocked"<?php echo $stockProblem === '' ? ' hidden' : ''; ?>>Some items don't have enough stock. Fix them to check out.</p>
         <a href="checkout.php?from=cart" class="btn-primary<?php echo $stockProblem !== '' ? ' is-disabled' : ''; ?>" id="checkoutLink"<?php echo $stockProblem !== '' ? ' aria-disabled="true"' : ''; ?>>Proceed to checkout</a>
@@ -114,6 +137,9 @@ $e = fn($s) => htmlspecialchars($s, ENT_QUOTES, 'UTF-8');
       document.getElementById('promoApplied').style.display = applied ? '' : 'none';
       document.getElementById('promoForm').style.display = applied ? 'none' : '';
       if (applied) document.getElementById('promoAppliedText').textContent = r.totals.promo_code + ' · ' + r.totals.promo_label;
+
+      const pa = document.getElementById('promoAvailable');
+      if (pa) pa.style.display = applied ? 'none' : '';
 
       document.querySelectorAll('.cart-line').forEach(line => {
         const data = r.lines[line.dataset.key];
@@ -189,6 +215,17 @@ $e = fn($s) => htmlspecialchars($s, ENT_QUOTES, 'UTF-8');
         showPromoMsg('Could not apply the code. Please try again.', false);
       }
     }
+
+    // Tap a code to apply it
+function useCode(btn) {
+  document.getElementById('promoInput').value = btn.dataset.code;
+  applyPromo({ preventDefault() {} });
+}
+
+// Show the list right under the promo field
+const promoForm = document.getElementById('promoForm');
+const promoList = document.getElementById('promoAvailable');
+if (promoForm && promoList) promoForm.after(promoList);
 
     function removePromo() {
       send({ action: 'remove_promo' }).then(() => showPromoMsg('', true)).catch(() => {});

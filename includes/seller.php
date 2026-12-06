@@ -470,7 +470,7 @@ function sf_open_dispute($conn, $buyerId, $orderItemId, $reason, $details, $disp
     if (mb_strlen($details) < 10) return 'Please describe the problem so an admin can help (at least 10 characters).';
     if (mb_strlen($details) > 1000) return 'Please keep the details under 1,000 characters.';
 
-    $stmt = $conn->prepare("SELECT oi.id, oi.title, oi.fulfillment, oi.dispute_status, oi.return_status, oi.dispute_note, oi.order_no, l.seller_id
+    $stmt = $conn->prepare("SELECT oi.id, oi.title, oi.fulfillment, oi.dispute_status, oi.return_status, oi.dispute_note, o.order_no, l.seller_id
                             FROM order_items oi JOIN orders o ON o.id = oi.order_id
                             LEFT JOIN listings l ON oi.item_key = CONCAT('listing-', l.id)
                             WHERE oi.id = ? AND o.user_id = ?");

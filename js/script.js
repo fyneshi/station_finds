@@ -89,13 +89,52 @@ async function sendAuthRequest(data) {
   }
 }
 
+const WEBMAIL_DOMAINS = new Set([
+  // Major webmail providers
+  'gmail.com', 'googlemail.com',
+  'yahoo.com', 'ymail.com', 'rocketmail.com',
+  'outlook.com', 'hotmail.com', 'live.com', 'msn.com',
+  'icloud.com', 'me.com', 'mac.com',
+  'proton.me', 'protonmail.com', 'pm.me',
+  'aol.com',
+  'zoho.com', 'zohomail.com',
+  'gmx.com', 'gmx.net', 'mail.com',
+  'fastmail.com',
+  'tuta.io', 'tuta.com', 'tutanota.com',
+  // Major temp-mail providers (for demo/testing)
+  'mailinator.com', 'mailinator.net', 'mailinator2.com',
+  'guerrillamail.com', 'guerrillamail.net', 'guerrillamail.org', 'guerrillamail.biz', 'guerrillamail.de', 'guerrillamailblock.com', 'sharklasers.com', 'grr.la', 'pokemail.net', 'spam4.me',
+  'yopmail.com', 'yopmail.fr', 'yopmail.net',
+  '10minutemail.com', '10minutemail.net', '10minutemail.org',
+  'temp-mail.org', 'tempmail.com', 'tempmail.net', 'tempmailo.com',
+  'maildrop.cc', 'dispostable.com', 'getnada.com', 'nada.email',
+  'trashmail.com', 'trashmail.net', 'mohmal.com', 'fakeinbox.com',
+  '1secmail.com', '1secmail.org', '1secmail.net',
+  'mail.tm', 'mail.gw', 'emailondeck.com', 'throwawaymail.com',
+  'moakt.com', 'inboxbear.com', 'mintemail.com', 'mytemp.email'
+]);
+const WEBMAIL_REGIONAL_RE = /^(yahoo|outlook|hotmail|live)\.[a-z]{2,3}(\.[a-z]{2})?$/;
+const WEBMAIL_ERROR = 'Only supported webmail or temp-mail addresses (e.g. @gmail.com, @yahoo.com, @outlook.com, @yopmail.com, @mailinator.com) are allowed.';
+
+function isAllowedWebmailEmail(email) {
+  const match = /^[^\s@]+@([^\s@]+\.[^\s@]+)$/.exec(email.trim().toLowerCase());
+  if (!match) return false;
+  const domain = match[1];
+  return WEBMAIL_DOMAINS.has(domain) || WEBMAIL_REGIONAL_RE.test(domain);
+}
+
 // ── Sign Up / Log In ──────────────────────────────────────────────
 async function handleAuthSubmit(e) {
   e.preventDefault();
 
-  const email    = document.getElementById('authEmail').value;
+  const email    = document.getElementById('authEmail').value.trim();
   const password = document.getElementById('authPassword').value;
   const btn      = document.getElementById('authSubmitBtn');
+
+  if (currentAuthMode === 'signup' && !isAllowedWebmailEmail(email)) {
+    showToast(WEBMAIL_ERROR, 'error');
+    return;
+  }
 
   // Disable button while processing
   btn.disabled = true;
@@ -189,37 +228,6 @@ async function handleSupportSubmit(e) {
   showToast('Message sent.', 'success');
 }
 
-// ── Forgot Password: email + username + new password (not for admin accounts) ──
-async function handleResetSubmit(e) {
-  e.preventDefault();
-  const email    = document.getElementById('forgotEmail').value.trim();
-  const username = document.getElementById('forgotUsername').value.trim();
-  const password = document.getElementById('newPassword').value;
-  const confirm  = document.getElementById('confirmNewPassword').value;
-
-  if (!email || !username || !password || !confirm) { showToast('Please fill in every field.', 'error'); return; }
-  if (password.length < 8) { showToast('Password must be at least 8 characters.', 'error'); return; }
-  if (password !== confirm) { showToast('Passwords do not match. Please try again.', 'error'); return; }
-
-  const btn = e.target.querySelector('button[type="submit"]');
-  btn.disabled = true;
-  const result = await sendAuthRequest({ action: 'reset_password', email, username, new_password: password, confirm_password: confirm });
-  btn.disabled = false;
-
-  if (result.success) {
-    showToast(result.message, 'success');
-    e.target.reset();
-    // Back to log in, with the email already filled in
-    setTimeout(() => {
-      showView('auth');
-      setAuthMode('login');
-      document.getElementById('authEmail').value = email;
-      document.getElementById('authPassword').focus();
-    }, 1200);
-  } else {
-    showToast(result.message, 'error');
-  }
-}
 // ── Logout ───────────────────────────────────────────────────────
 async function handleLogout() {
   const result = await sendAuthRequest({ action: 'logout' });

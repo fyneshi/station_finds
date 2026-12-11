@@ -196,6 +196,12 @@ body {
   color: #27272a;
   margin-bottom: 6px;
 }
+.form-hint {
+  margin-top: 6px;
+  font-size: 11.5px;
+  color: #71717a;
+  line-height: 1.4;
+}
 .form-group-header .form-label { margin-bottom: 0; }
 
 .link-forgot {
@@ -204,6 +210,7 @@ body {
   background: none;
   border: none;
   cursor: pointer;
+  text-decoration: none;
 }
 .link-forgot:hover { color: #111827; text-decoration: underline; }
 
@@ -247,6 +254,23 @@ body {
   font-weight: 600;
   cursor: pointer;
   margin-top: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
+.code-input {
+  text-align: center;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: 8px;
+}
+.reset-alt-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 16px;
+  font-size: 12.5px;
 }
 .btn-primary:hover { background-color: #b8862a; }
 
@@ -307,6 +331,7 @@ body {
   color: #111827;
   font-weight: 700;
   cursor: pointer;
+  text-decoration: none;
 }
 .link-action:hover { text-decoration: underline; }
 

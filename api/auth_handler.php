@@ -5,7 +5,6 @@
  * Processes AJAX requests from the frontend for:
  *   - signup:                         Register a new user
  *   - login:                          Authenticate an existing user (regular or admin)
- *   - reset_password:  { email, username, new_password, confirm_password }  forgot password (not for admin accounts)
  *   - support:  { name, email, topic, message }  Contact support from the login page (no login needed),
  *                                     e.g. to appeal a suspended account; admins read it in admin_feedback.php
  *   - logout:                         Destroy session
@@ -69,8 +68,8 @@ switch ($action) {
             exit;
         }
 
-        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-            echo json_encode(['success' => false, 'message' => 'Please enter a valid email address.']);
+        if ($emailError = sf_webmail_email_error($email)) {
+            echo json_encode(['success' => false, 'message' => $emailError]);
             exit;
         }
 
@@ -122,6 +121,19 @@ switch ($action) {
         if (empty($email) || empty($password)) {
             echo json_encode(['success' => false, 'message' => 'Email and password are required.']);
             exit;
+        }
+
+        if ($emailError = sf_webmail_email_error($email)) {
+            // Keep existing admin accounts (e.g. seeded admin@stationfinds.com) able to log in
+            $adminStmt = $conn->prepare("SELECT 1 FROM users WHERE email = ? AND role = 'admin' LIMIT 1");
+            $adminStmt->bind_param("s", $email);
+            $adminStmt->execute();
+            $isAdminEmail = $adminStmt->get_result()->num_rows > 0;
+            $adminStmt->close();
+            if (!$isAdminEmail) {
+                echo json_encode(['success' => false, 'message' => $emailError]);
+                exit;
+            }
         }
 
         $stmt = $conn->prepare("SELECT id, username, email, password, role, status, UNIX_TIMESTAMP(suspended_until) AS suspended_until FROM users WHERE email = ?");
@@ -179,67 +191,6 @@ switch ($action) {
             'role'     => $role,
             'redirect' => $redirect
         ]);
-        break;
-
-    // ═══════════════════════════════════════════════════════════
-    // FORGOT PASSWORD: reset it yourself with your email + username
-    // Kept simple for the project (no emails are sent). Safeguards: both must match, admin
-    // accounts can't be reset here, failed tries are limited, and the owner is notified.
-    // ═══════════════════════════════════════════════════════════
-    case 'reset_password':
-        $email    = trim((string) ($input['email'] ?? ''));
-        $username = trim((string) ($input['username'] ?? ''));
-        $new      = (string) ($input['new_password'] ?? '');
-        $confirm  = (string) ($input['confirm_password'] ?? '');
-
-        if ($email === '' || $username === '' || $new === '' || $confirm === '') {
-            echo json_encode(['success' => false, 'message' => 'Please fill in every field.']);
-            exit;
-        }
-        if (strlen($new) < 8) {
-            echo json_encode(['success' => false, 'message' => 'Password must be at least 8 characters.']);
-            exit;
-        }
-        if ($new !== $confirm) {
-            echo json_encode(['success' => false, 'message' => 'Passwords do not match.']);
-            exit;
-        }
-
-        // At most 5 wrong email/username pairs per 15 minutes from this browser
-        $tries = array_filter($_SESSION['reset_fails'] ?? [], fn($t) => $t > time() - 900);
-        if (count($tries) >= 5) {
-            echo json_encode(['success' => false, 'message' => 'Too many tries. Please wait 15 minutes, or ask an admin to reset it.']);
-            exit;
-        }
-
-        $stmt = $conn->prepare("SELECT id, username, role, status FROM users WHERE email = ?");
-        $stmt->bind_param("s", $email);
-        $stmt->execute();
-        $account = $stmt->get_result()->fetch_assoc();
-        $stmt->close();
-
-        // Same answer for every miss, so this can't be used to find out which emails exist.
-        // Admin and suspended accounts can't be reset from the login page.
-        if (!$account || strcasecmp($account['username'], $username) !== 0
-            || $account['role'] === 'admin' || $account['status'] !== 'active') {
-            $tries[] = time();
-            $_SESSION['reset_fails'] = array_values($tries);
-            echo json_encode(['success' => false, 'message' => "That email and username don't match an account we can reset here."]);
-            exit;
-        }
-
-        $hash = password_hash($new, PASSWORD_DEFAULT);
-        $stmt = $conn->prepare("UPDATE users SET password = ? WHERE id = ?");
-        $stmt->bind_param("si", $hash, $account['id']);
-        $stmt->execute();
-        $stmt->close();
-        unset($_SESSION['reset_fails']);
-
-        require_once dirname(__DIR__) . '/includes/inbox.php';
-        sf_notify($conn, (int) $account['id'], 'security', 'Your password was changed',
-            'Your password was reset from the login page. If this wasn\'t you, change it now and tell us through Contact us.', 'account.php?tab=credentials');
-
-        echo json_encode(['success' => true, 'message' => 'Password reset! You can log in with your new password.']);
         break;
 
     // ═══════════════════════════════════════════════════════════

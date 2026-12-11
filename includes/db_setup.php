@@ -35,6 +35,45 @@ function sf_username_error($username) {
     return '';
 }
 
+// Allowed public webmail and major temp-mail provider domains for login, signup, and password reset
+const SF_WEBMAIL_DOMAINS = [
+    // Major webmail providers
+    'gmail.com', 'googlemail.com',
+    'yahoo.com', 'ymail.com', 'rocketmail.com',
+    'outlook.com', 'hotmail.com', 'live.com', 'msn.com',
+    'icloud.com', 'me.com', 'mac.com',
+    'proton.me', 'protonmail.com', 'pm.me',
+    'aol.com',
+    'zoho.com', 'zohomail.com',
+    'gmx.com', 'gmx.net', 'mail.com',
+    'fastmail.com',
+    'tuta.io', 'tuta.com', 'tutanota.com',
+    // Major temp-mail providers (for demo/testing)
+    'mailinator.com', 'mailinator.net', 'mailinator2.com',
+    'guerrillamail.com', 'guerrillamail.net', 'guerrillamail.org', 'guerrillamail.biz', 'guerrillamail.de', 'guerrillamailblock.com', 'sharklasers.com', 'grr.la', 'pokemail.net', 'spam4.me',
+    'yopmail.com', 'yopmail.fr', 'yopmail.net',
+    '10minutemail.com', '10minutemail.net', '10minutemail.org',
+    'temp-mail.org', 'tempmail.com', 'tempmail.net', 'tempmailo.com',
+    'maildrop.cc', 'dispostable.com', 'getnada.com', 'nada.email',
+    'trashmail.com', 'trashmail.net', 'mohmal.com', 'fakeinbox.com',
+    '1secmail.com', '1secmail.org', '1secmail.net',
+    'mail.tm', 'mail.gw', 'emailondeck.com', 'throwawaymail.com',
+    'moakt.com', 'inboxbear.com', 'mintemail.com', 'mytemp.email',
+];
+
+function sf_webmail_email_error($email) {
+    $email = trim((string) $email);
+    if (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 255) {
+        return 'Please enter a valid email address.';
+    }
+    $domain = strtolower(substr((string) strrchr($email, '@'), 1));
+    if (in_array($domain, SF_WEBMAIL_DOMAINS, true)
+        || preg_match('/^(yahoo|outlook|hotmail|live)\.[a-z]{2,3}(\.[a-z]{2})?$/', $domain)) {
+        return '';
+    }
+    return 'Only supported webmail or temp-mail addresses (e.g. @gmail.com, @yahoo.com, @outlook.com, @yopmail.com, @mailinator.com) are allowed.';
+}
+
 // A page to come back to after logging in (index.php?next=…): only this site's own buyer pages
 function sf_safe_next($next) {
     $next = trim((string) $next);

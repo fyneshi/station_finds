@@ -668,7 +668,7 @@ $pageTitles = ['buyer' => 'Buyer Dashboard', 'seller' => 'Seller Dashboard', 'pa
                 <?php if ($s['dispute_status'] === 'open'): ?>
                 <div class="return-box">
                   <p class="return-box-title">Buyer reported a problem: <?php echo $e($s['dispute_reason']); ?></p>
-                  <p class="return-box-text"><?php echo nl2br($e($s['dispute_details'])); ?></p>
+                  <p class="return-box-text"><?php echo nl2br($e($s['dispute_details'] ?? '')); ?></p>
                   <?php if ($photos = sf_dispute_photos($s['dispute_photos'])): ?>
                   <div class="dispute-photos">
                     <?php foreach ($photos as $p): ?><a href="<?php echo $e($p); ?>" target="_blank" rel="noopener"><img src="<?php echo $e($p); ?>" alt="Photo evidence from the buyer" loading="lazy" /></a><?php endforeach; ?>

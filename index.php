@@ -32,7 +32,7 @@ if (($_SERVER['QUERY_STRING'] ?? '') === '') {
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=11">
+  <link rel="stylesheet" href="css/style.css?v=14">
 </head>
 <body>
   <div class="app-container">
@@ -125,10 +125,10 @@ if (($_SERVER['QUERY_STRING'] ?? '') === '') {
           <div class="auth-notice" role="alert">Your account has been suspended. If you think this is a mistake, <button type="button" class="link-action" onclick="openSupport('appeal')">send an appeal</button>.</div>
           <?php endif; ?>
           <h2 id="authHeading" class="card-title">Welcome back</h2>
-          <p id="authSubtitle" class="card-subtitle">Log in to continue to your account.</p>
+          <p id="authSubtitle" class="card-subtitle">Sign in to continue to your account.</p>
 
           <div class="tab-switcher">
-            <button id="tabLogin" class="tab-btn active" onclick="setAuthMode('login')">Log in</button>
+            <button id="tabLogin" class="tab-btn active" onclick="setAuthMode('login')">Sign in</button>
             <button id="tabSignup" class="tab-btn" onclick="setAuthMode('signup')">Sign up</button>
           </div>
 
@@ -149,14 +149,14 @@ if (($_SERVER['QUERY_STRING'] ?? '') === '') {
             </div>
 
             <div class="form-group">
-              <label class="form-label">Email</label>
-              <input type="email" id="authEmail" class="form-input" placeholder="name@email.com" required />
+              <label class="form-label" for="authEmail">Email</label>
+              <input type="email" id="authEmail" class="form-input" placeholder="Email" required />
             </div>
 
             <div class="form-group">
               <div class="form-group-header">
                 <label class="form-label">Password</label>
-                <button type="button" id="forgotPasswordLink" class="link-forgot" onclick="showView('forgot')">Forgot password?</button>
+                <a href="forgot_password.php" id="forgotPasswordLink" class="link-forgot">Forgot password?</a>
               </div>
               <div class="input-wrapper">
                 <input type="password" id="authPassword" class="form-input" placeholder="Enter your password" required />
@@ -182,7 +182,7 @@ if (($_SERVER['QUERY_STRING'] ?? '') === '') {
               </div>
             </div>
 
-            <button type="submit" id="authSubmitBtn" class="btn-primary">Log in</button>
+            <button type="submit" id="authSubmitBtn" class="btn-primary">Sign in</button>
           </form>
 
           <div class="card-footer-text">
@@ -190,52 +190,6 @@ if (($_SERVER['QUERY_STRING'] ?? '') === '') {
             <button type="button" id="footerActionBtn" class="link-action" onclick="toggleAuthMode()">Sign up</button>
           </div>
           <p class="support-line">Can't log in, or was your account suspended? <button type="button" class="link-action" onclick="openSupport()">Contact support</button></p>
-        </div>
-
-        <!-- VIEW 2: FORGOT PASSWORD -->
-        <div id="view-forgot" class="view-container">
-          <h2 class="card-title">Reset your password</h2>
-          <p class="card-subtitle">
-            Enter your account's email and username, then choose a new password.
-          </p>
-
-          <form onsubmit="handleResetSubmit(event)" novalidate>
-            <div class="form-group">
-              <label class="form-label" for="forgotEmail">Email</label>
-              <input type="email" id="forgotEmail" class="form-input" placeholder="name@email.com" autocomplete="email" required />
-            </div>
-            <div class="form-group">
-              <label class="form-label" for="forgotUsername">Username</label>
-              <input type="text" id="forgotUsername" class="form-input" placeholder="Your username" autocomplete="username" required />
-            </div>
-            <div class="form-group">
-              <label class="form-label" for="newPassword">New password</label>
-              <div class="input-wrapper">
-                <input type="password" id="newPassword" class="form-input" placeholder="At least 8 characters" autocomplete="new-password" required />
-                <button type="button" class="toggle-password-btn" onclick="togglePasswordVisibility('newPassword', this)" aria-label="Show password">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
-                </button>
-              </div>
-            </div>
-            <div class="form-group">
-              <label class="form-label" for="confirmNewPassword">Confirm new password</label>
-              <div class="input-wrapper">
-                <input type="password" id="confirmNewPassword" class="form-input" placeholder="Re-enter new password" autocomplete="new-password" required />
-                <button type="button" class="toggle-password-btn" onclick="togglePasswordVisibility('confirmNewPassword', this)" aria-label="Show password">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
-                </button>
-              </div>
-            </div>
-
-            <button type="submit" class="btn-primary">Reset password</button>
-          </form>
-
-          <div class="card-footer-text">
-            Forgot your username too? <button type="button" class="link-action" onclick="openSupport('access')">Contact support</button>
-            <br>
-            Remembered your password?
-            <button type="button" class="link-action" onclick="showView('auth'); setAuthMode('login');">Log in</button>
-          </div>
         </div>
 
         <!-- VIEW 3: CONTACT SUPPORT (no login needed, e.g. to appeal a suspension). Admins read it in Feedback. -->
@@ -258,7 +212,7 @@ if (($_SERVER['QUERY_STRING'] ?? '') === '') {
             </div>
             <div class="form-group">
               <label class="form-label" for="supportEmail">Email on your account</label>
-              <input type="email" id="supportEmail" class="form-input" maxlength="255" placeholder="name@email.com" autocomplete="email" required />
+              <input type="email" id="supportEmail" class="form-input" maxlength="255" placeholder="Email" autocomplete="email" required />
             </div>
             <div class="form-group">
               <label class="form-label" for="supportMessage">Message</label>
@@ -275,7 +229,7 @@ if (($_SERVER['QUERY_STRING'] ?? '') === '') {
   </div>
 
   <script>window.SF_NEXT = <?php echo json_encode($next); ?>;</script>
-  <script src="js/script.js?v=10"></script>
+  <script src="js/script.js?v=13"></script>
   <?php if ($startMode === 'signup'): ?><script>setAuthMode('signup');</script><?php endif; ?>
 </body>
 </html>
